@@ -7,7 +7,17 @@ const TEMPLATES = [
     icon: '漫',
     description: 'Japanese manga comic art',
     prompt:
-      'Convert Style to shounen manga illustration, bold black ink line art, high-contrast screen tone shading, dramatic perspective lines, halftone dot patterns, flat black and white rendering, expressive ink weight variation, sharp clean outlines',
+      'Turn this into a shounen manga illustration rendered in bold black ink with expressive line weight variation, flat screen tone shading, and halftone dot patterns. Style: Japanese manga comic art. Mood: Dynamic, high-contrast, graphic.',
+  },
+  {
+    style: 'Comic Strip',
+    tab: 'single',
+    color: '#f59e0b',
+    glow: 'rgba(245,158,11,0.22)',
+    icon: '💥',
+    description: 'Classic superhero comic print',
+    prompt:
+      'Turn this into a classic superhero comic strip panel. Bold black ink outlines define every edge, flat Ben-Day dot printing fills colors in primary reds, yellows, and blues, harsh overhead lighting pops subjects from graphic halftone backgrounds with no gradients or soft shadows. Style: Golden age superhero comic print. Mood: Bold, energetic, graphic.',
   },
   {
     style: 'Noir',
@@ -17,7 +27,7 @@ const TEMPLATES = [
     icon: '◑',
     description: 'Cinematic 1940s noir',
     prompt:
-      'Convert Style to 1940s cinematic film noir, dramatic chiaroscuro lighting, deep crushed blacks, venetian blind shadow patterns, grainy monochrome desaturation, stark high-contrast tones, practical tungsten light sources, moody rain-soaked atmosphere, 35mm film grain',
+      'Turn this into a 1940s cinematic film noir photograph. Harsh tungsten side lighting carves deep crushed blacks from stark highlights, venetian blind shadows stripe across surfaces, heavy 35mm grain desaturates every tone. Style: Classic film noir. Mood: Brooding, shadowy, tense.',
   },
   {
     style: 'Indie Film',
@@ -27,7 +37,7 @@ const TEMPLATES = [
     icon: '▣',
     description: 'Artsy indie film look',
     prompt:
-      'Convert Style to 16mm indie film aesthetic, Kodak 200T color cast, desaturated muted earth tones, soft natural window light, shallow depth of field, organic film grain, lifted shadows, slightly underexposed midtones, melancholic quiet mood',
+      'Turn this into a 16mm indie film still. Soft diffused natural window light falls flatly across the scene, Kodak 200T color cast drains warmth into muted earth tones, lifted shadows and organic grain texture throughout. Style: Artsy indie cinema. Mood: Melancholic, quiet, intimate.',
   },
   {
     style: 'Cyberpunk',
@@ -37,17 +47,7 @@ const TEMPLATES = [
     icon: '⬡',
     description: 'Neon-drenched dystopia',
     prompt:
-      'Convert Style to cyberpunk aesthetic, neon pink and cyan rim lighting, rain-slicked reflective surfaces, holographic color overlays, anamorphic lens flares, dense atmospheric fog, deep blue-black shadows, high-contrast neon color grading, blade runner visual tone',
-  },
-  {
-    style: '4K Upscale',
-    tab: 'single',
-    color: '#34d399',
-    glow: 'rgba(52,211,153,0.22)',
-    icon: '◈',
-    description: 'Ultra-sharp enhanced detail',
-    prompt:
-      'Convert Style to ultra-sharp 4K photorealistic quality, crystal-clear fine micro-textures, high dynamic range tonal range, pristine focus across all surfaces, professional studio lighting, clean neutral color grading, maximum detail resolution, shot on Hasselblad X2D',
+      'Turn this into a cyberpunk scene. Neon pink and cyan rim lights bleed across rain-slicked reflective surfaces, anamorphic lens flares cut through dense atmospheric fog, deep blue-black shadows swallow everything beyond the glow. Style: Dystopian cyberpunk. Mood: Electric, dangerous, atmospheric.',
   },
   {
     style: '2000s Digicam',
@@ -57,7 +57,7 @@ const TEMPLATES = [
     icon: '⬛',
     description: 'Early 2000s digital camera',
     prompt:
-      'Convert Style to early 2000s point-and-shoot digital aesthetic, oversaturated warm color cast, blown highlights from built-in flash, low megapixel softness, visible JPEG compression artifacts, hot pixel noise, aggressive auto white balance, casual snapshot framing',
+      'Turn this into an early 2000s point-and-shoot digital photo. Built-in flash blows highlights flat, aggressive auto white balance oversaturates warm tones, low megapixel softness and JPEG compression artifacts texture every edge. Style: Early digicam snapshot. Mood: Casual, nostalgic, unpolished.',
   },
   {
     style: 'Oil Painting',
@@ -67,7 +67,7 @@ const TEMPLATES = [
     icon: '✦',
     description: 'Classical oil on canvas',
     prompt:
-      'Convert Style to classical oil painting on canvas, rich impasto brushstroke texture, old masters Renaissance lighting, deep varnished amber shadows, glazed luminous highlights, warm sienna and ochre palette, visible canvas weave, painterly color transitions',
+      'Turn this into a classical oil painting on canvas. Old masters Renaissance three-quarter lighting glazes luminous highlights over deep varnished amber shadows, rich impasto brushstrokes and visible canvas weave carry warm sienna and ochre tones throughout. Style: Old masters oil painting. Mood: Timeless, luminous, refined.',
   },
   {
     style: 'Watercolor',
@@ -77,7 +77,7 @@ const TEMPLATES = [
     icon: '◌',
     description: 'Soft watercolor illustration',
     prompt:
-      'Convert Style to delicate watercolor illustration, soft wet-on-wet bleeding washes, textured cold-press paper grain, transparent layered pigment, white paper showing through, pastel desaturated tones, loose diffuse edges, subtle color pooling at wash boundaries',
+      'Turn this into a delicate watercolor illustration. Soft wet-on-wet washes bleed into cold-press paper grain, transparent pigment layers let white paper glow through, loose diffuse edges dissolve into subtle color pooling. Style: Fine art watercolor. Mood: Gentle, airy, hand-crafted.',
   },
   {
     style: 'Vaporwave',
@@ -87,7 +87,7 @@ const TEMPLATES = [
     icon: '▲',
     description: 'Retro 80s aesthetic',
     prompt:
-      'Convert Style to vaporwave aesthetic, pastel purple and pink duotone gradient, chrome reflective surfaces, retro 80s synth color grading, CRT scanline overlay, subtle glitch color shifting, soft magenta and cyan split toning, warm analog signal degradation',
+      'Turn this into a vaporwave aesthetic image. Pastel purple and pink duotone gradients bathe every surface, magenta and cyan split toning shifts shadows cool and highlights warm, CRT scanlines and subtle glitch color fringing overlay the scene. Style: Retro vaporwave. Mood: Dreamy, nostalgic, surreal.',
   },
   {
     style: 'Film Grain',
@@ -97,7 +97,7 @@ const TEMPLATES = [
     icon: '▦',
     description: 'Vintage analog film',
     prompt:
-      'Convert Style to analog 35mm film, shot on Kodak Portra 400, heavy organic silver halide grain, warm lifted shadows, subtle lens vignette, halation glow around highlights, slightly faded exposure, gentle color desaturation, soft highlight roll-off, f/2.0 shallow depth',
+      'Turn this into an analog 35mm film photograph shot on Kodak Portra 400 at f/2.0. Heavy silver halide grain breathes through gently desaturated tones, warm lifted shadows, subtle lens vignette, and halation glow bleeding softly around light sources. Style: Analog film photography. Mood: Warm, timeless, intimate.',
   },
   {
     style: 'Pixel Art',
@@ -107,7 +107,57 @@ const TEMPLATES = [
     icon: '⊞',
     description: 'Retro pixel game art',
     prompt:
-      'Convert Style to 16-bit SNES-era pixel art, hard crisp pixel edges, limited dithered color palette, isometric sprite rendering, flat tile-based shading, retro game visual style, blocky color fills with no anti-aliasing',
+      'Turn this into 16-bit SNES-era pixel art. Hard crisp pixel edges with no anti-aliasing, flat tile-based shading fills every block of color, limited dithered palette renders all tones, isometric sprite perspective throughout. Style: Retro pixel game art. Mood: Playful, nostalgic, graphic.',
+  },
+  {
+    style: 'Modern Photorealism',
+    tab: 'single',
+    color: '#e2e8f0',
+    glow: 'rgba(226,232,240,0.22)',
+    icon: '◎',
+    description: 'Contemporary high-fidelity photography',
+    prompt:
+      'Turn this into a contemporary photorealistic photograph shot on Sony A7IV with an 85mm lens at f/2.0. Natural light falls with accurate color rendition, tack-sharp focus resolves every detail with clean true-to-life color grading. Style: Modern editorial photography. Mood: Authentic, crisp, natural.',
+  },
+  {
+    style: '80s Vintage Photo',
+    tab: 'single',
+    color: '#fb7185',
+    glow: 'rgba(251,113,133,0.22)',
+    icon: '▣',
+    description: 'Warm faded 1980s film look',
+    prompt:
+      'Turn this into a 1980s vintage film photograph shot on Kodak Ektachrome. Warm yellowed shadow cast fades into muted desaturated midtones, coarse film grain softens edges, slightly overexposed highlights bloom with the glow of the era. Style: 1980s vintage film. Mood: Nostalgic, warm, faded.',
+  },
+  {
+    style: 'Analogue Film',
+    tab: 'single',
+    color: '#a3a3a3',
+    glow: 'rgba(163,163,163,0.22)',
+    icon: '◫',
+    description: '35mm analog film texture',
+    prompt:
+      'Turn this into a 35mm analogue film photograph shot on a 50mm lens at f/2.8. Practical warm overhead tungsten light sculpts Rembrandt shadows across surfaces, heavy organic grain and gentle desaturation carry a melancholic late-night atmosphere, soft background bokeh separates subject from scene. Style: Analogue 35mm film. Mood: Melancholic, moody, cinematic.',
+  },
+  {
+    style: 'Vintage Cellphone',
+    tab: 'single',
+    color: '#86efac',
+    glow: 'rgba(134,239,172,0.22)',
+    icon: '▢',
+    description: 'Early smartphone camera look',
+    prompt:
+      'Turn this into an early 2000s vintage cellphone camera photo. Poor indoor artificial light flattens everything, heavy JPEG compression artifacts roughen every surface, blurry soft focus and blown color noise collapse the narrow dynamic range into grainy dark shadows. Style: Vintage cellphone snapshot. Mood: Raw, lo-fi, candid.',
+  },
+  {
+    style: 'Studio Portrait',
+    tab: 'single',
+    color: '#c084fc',
+    glow: 'rgba(192,132,252,0.22)',
+    icon: '◉',
+    description: 'Professional studio portrait',
+    prompt:
+      'Turn this into a professional studio portrait photograph shot on Canon 5D Mark IV with an 85mm lens at f/1.8. A large softbox camera-left wraps soft, diffused light across the subject, a gentle fill light from the right lifts shadows without erasing depth, and a subtle hair light separates the subject cleanly from the neutral studio backdrop. Style: High-end studio portrait photography. Mood: Polished, intimate, timeless.',
   },
 ]
 
