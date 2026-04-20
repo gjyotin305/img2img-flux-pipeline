@@ -977,34 +977,82 @@ input[type='range']::-moz-range-thumb {
   background: var(--bg);
   font-family: var(--font);
   color: var(--text);
+  overflow: hidden;
+}
+
+/* Ambient radial glow behind the card */
+.auth-glow {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(129, 140, 248, 0.10) 0%, rgba(34, 211, 238, 0.05) 45%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .auth-card {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 360px;
+  max-width: 400px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 36px 32px 32px;
-  box-shadow: 0 0 60px rgba(99, 102, 241, 0.07);
+  border: 1px solid var(--border-hi);
+  border-radius: 12px;
+  padding: 36px 36px 32px;
+  box-shadow:
+    0 0 0 1px rgba(129, 140, 248, 0.06),
+    0 8px 48px rgba(0, 0, 0, 0.45),
+    0 0 80px rgba(129, 140, 248, 0.07);
+  transition: opacity 0.16s ease, transform 0.16s ease;
 }
 
+.auth-card--fade {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+/* Brand row */
 .auth-brand {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  gap: 14px;
   margin-bottom: 28px;
 }
 
+.auth-brand-text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.auth-logo {
+  width: 36px;
+  height: 36px;
+  color: var(--cyan);
+  filter: drop-shadow(0 0 10px var(--cyan-glow));
+  flex-shrink: 0;
+}
+
+/* Heading block */
+.auth-heading {
+  margin-bottom: 24px;
+}
+
 .auth-title {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
   color: var(--text);
-  margin: 0 0 24px;
-  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.auth-subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  margin: 0;
+  opacity: 0.7;
 }
 
 .auth-form {
@@ -1034,7 +1082,8 @@ input[type='range']::-moz-range-thumb {
   color: var(--text);
   font-family: var(--font);
   font-size: 13px;
-  padding: 9px 12px;
+  padding: 10px 12px;
+  width: 100%;
   transition: border-color var(--transition), box-shadow var(--transition);
   outline: none;
 }
@@ -1054,6 +1103,67 @@ input[type='range']::-moz-range-thumb {
   cursor: not-allowed;
 }
 
+/* Password wrapper with eye toggle */
+.auth-pw-wrap {
+  position: relative;
+}
+
+.auth-field__input--pw {
+  padding-right: 40px;
+}
+
+.auth-pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--transition);
+}
+
+.auth-pw-toggle:hover { color: var(--text); }
+
+.auth-pw-toggle svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* Password strength */
+.auth-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.auth-strength__bars {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.auth-strength__bar {
+  height: 3px;
+  flex: 1;
+  border-radius: 2px;
+  transition: background 0.25s ease;
+}
+
+.auth-strength__label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  min-width: 38px;
+  text-align: right;
+  transition: color 0.25s ease;
+}
+
 .auth-error {
   font-size: 11px;
   color: var(--error);
@@ -1070,28 +1180,30 @@ input[type='range']::-moz-range-thumb {
   justify-content: center;
   gap: 8px;
   margin-top: 4px;
-  padding: 10px 0;
-  background: var(--accent);
+  padding: 11px 0;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
   border: none;
   border-radius: var(--radius);
-  color: #07070f;
+  color: #fff;
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
+  box-shadow: 0 0 20px var(--accent-glow);
   transition: opacity var(--transition), box-shadow var(--transition);
 }
 
 .auth-btn:hover:not(:disabled) {
-  opacity: 0.88;
-  box-shadow: 0 0 18px var(--accent-glow);
+  opacity: 0.9;
+  box-shadow: 0 0 32px var(--accent-glow);
 }
 
 .auth-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.3;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .auth-toggle {
@@ -1197,8 +1309,9 @@ input[type='range']::-moz-range-thumb {
   /* Auth */
   .auth-card {
     margin: 0 16px;
-    padding: 28px 20px 24px;
+    padding: 28px 22px 24px;
     max-width: none;
+    border-radius: 10px;
   }
 }
 
