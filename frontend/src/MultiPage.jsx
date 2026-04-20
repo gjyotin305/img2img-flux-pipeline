@@ -2,16 +2,17 @@ import { useState, useRef, useCallback } from 'react'
 
 const SAMPLES = [
   { name: 'Old',    file: '/samples/old.jpg' },
-  { name: 'Dog',    file: '/samples/dog.png' },
-  { name: 'Naruto', file: '/samples/naruto.jpg' },
+  { name: 'Dog',     file: '/samples/dog.png' },
+  { name: 'Naruto',  file: '/samples/naruto.jpg' },
   { name: 'Sunset', file: '/samples/scenic.jpg' },
+  { name: 'Cat', file: '/samples/cat_bday.jpg' },
+  { name: 'Event', file: '/samples/event.jpg' },
 ]
 
-export default function MultiPage() {
+export default function MultiPage({ prompt, setPrompt }) {
   const [files,        setFiles]        = useState([])
   const [previews,     setPreviews]     = useState([])
   const [outputImage,  setOutputImage]  = useState(null)
-  const [prompt,       setPrompt]       = useState('')
   const [isLoading,    setIsLoading]    = useState(false)
   const [error,        setError]        = useState(null)
   const [isDragging,   setIsDragging]   = useState(false)

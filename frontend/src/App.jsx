@@ -1,12 +1,14 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import './App.css'
-import MultiPage from './MultiPage'
+import PromptTemplates from './PromptTemplates'
 
 const SAMPLES = [
   { name: 'Old',    file: '/samples/old.jpg' },
   { name: 'Dog',     file: '/samples/dog.png' },
   { name: 'Naruto',  file: '/samples/naruto.jpg' },
   { name: 'Sunset', file: '/samples/scenic.jpg' },
+  { name: 'Cat', file: '/samples/cat_bday.jpg' },
+  { name: 'Event', file: '/samples/event.jpg' },
 ]
 
 export default function App() {
@@ -135,14 +137,18 @@ export default function App() {
           Img2Img
         </button>
         <button
-          className={`nav-tab ${page === 'multi' ? 'nav-tab--active' : ''}`}
-          onClick={() => setPage('multi')}
+          className={`nav-tab ${page === 'prompts' ? 'nav-tab--active' : ''}`}
+          onClick={() => setPage('prompts')}
         >
-          Multi-Reference
+          Prompts
         </button>
       </nav>
 
-      {page === 'multi' && <MultiPage />}
+      {page === 'prompts' && (
+        <PromptTemplates
+          onSelect={(p, tab) => { setPrompt(p); setPage(tab) }}
+        />
+      )}
 
       {/* ── Main panels ── */}
       {page === 'single' && <><main className="workspace">

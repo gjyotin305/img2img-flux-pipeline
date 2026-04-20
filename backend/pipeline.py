@@ -1,23 +1,3 @@
-"""
-Flux Image-to-Image Pipeline with Text Prompt Conditioning.
-
-Supports two backends selected automatically from the model_id:
-
-  Flux2KleinPipeline  (FLUX.2-Klein-4B / 9B)
-    The input image is used as a **reference conditioning** token — it is
-    encoded by the VAE, concatenated with the noise latents, and attended to
-    throughout denoising.  Generation always starts from pure noise, so there
-    is no ``strength`` parameter.  Visual similarity to the source image is
-    controlled indirectly by ``guidance_scale`` and the prompt.
-    Recommended: num_inference_steps=20–50, guidance_scale=3.5–6.0.
-
-  FluxImg2ImgPipeline  (FLUX.1-dev / FLUX.1-schnell)
-    Traditional noise-injection img2img.  The source image is encoded,
-    partially noised to ``strength`` level, then denoised.
-    0.0 → output identical to input; 1.0 → full text-to-image from noise.
-    Typical: strength=0.6–0.85, steps=28 (dev) / ≤4 (schnell).
-"""
-
 import logging
 from typing import Optional, List
 
@@ -33,47 +13,10 @@ _MAX_SAFE_PIXELS_11GB = 768 * 768
 
 
 class FluxImg2Img:
-    """
-    Unified wrapper around Flux2KleinPipeline and FluxImg2ImgPipeline.
-
-    The correct diffusers class is selected automatically from ``model_id``:
-    any model whose name contains "klein" → Flux2KleinPipeline, otherwise
-    → FluxImg2ImgPipeline.
-
-    Parameters
-    ----------
-    model_id:
-        HuggingFace repo ID.
-        Klein examples:
-          "black-forest-labs/FLUX.2-klein-4B"
-          "black-forest-labs/FLUX.2-klein-base-9B"
-        Standard Flux examples:
-          "black-forest-labs/FLUX.1-dev"
-          "black-forest-labs/FLUX.1-schnell"
-    device:
-        Torch device string ("cuda", "cpu", "mps").
-        Ignored when any offload mode is active.
-    torch_dtype:
-        Weight dtype.  float16 is required on Pascal (GTX 1080Ti); bfloat16
-        on Ampere+ (RTX 3xxx/4xxx, A100, H100).
-    cpu_offload:
-        Move full model components to CPU between forward passes.
-        Saves VRAM with a moderate speed penalty.  Mutually exclusive with
-        sequential_offload (sequential_offload takes precedence if both set).
-    sequential_offload:
-        Offload individual sub-layers — lowest VRAM, slowest.
-        Fits very constrained GPUs (~12 GB for the 12B model).
-    enable_vae_tiling:
-        Tile the VAE decode pass to reduce peak VRAM for large images.
-    """
-
     def __init__(
         self,
         model_id: str = "black-forest-labs/FLUX.2-klein-4B",
         device: str = "cuda",
-        # float16 is required on Pascal (GTX 1080Ti / sm_61).
-        # bfloat16 has no native CUDA kernels on Pascal — PyTorch silently
-        # upcasts to float32 for compute, wasting VRAM and throughput.
         torch_dtype: torch.dtype = torch.float16,
         cpu_offload: bool = False,
         sequential_offload: bool = False,
@@ -142,8 +85,6 @@ class FluxImg2Img:
                 image.width, image.height, pixels, _MAX_SAFE_PIXELS_11GB,
             )
 
-        # When any offload mode is active, the model lives on CPU between
-        # steps, so the generator must also live on CPU.
         generator_device = "cpu" if self._offloaded else self.device
         generator = (
             torch.Generator(device=generator_device).manual_seed(seed)
@@ -168,14 +109,6 @@ class FluxImg2Img:
         target_width: Optional[int] = None,
         target_height: Optional[int] = None,
     ) -> Image.Image:
-        """
-        Generate from multiple reference images.  Klein-only: Flux2KleinPipeline
-        accepts a list of VAE-encoded reference tokens, so all images in the list
-        attend jointly to the output at every denoising step.
-
-        Not supported for FluxImg2ImgPipeline (dev / schnell) — those pipelines
-        only accept a single conditioning image.
-        """
         if not self._is_klein:
             raise NotImplementedError(
                 "generate_multi_image is only supported for Klein models "
@@ -216,15 +149,6 @@ class FluxImg2Img:
         guidance_scale: float,
         generator: Optional[torch.Generator],
     ):
-        """
-        Flux2KleinPipeline call.
-
-        The source image is encoded by the VAE into latent tokens that are
-        concatenated with the noised output tokens.  The transformer attends
-        jointly to both sets of tokens at every denoising step, so the
-        reference image's structure and style influence the output without
-        the hard noise-injection of strength-based img2img.
-        """
         logger.info(
             "Klein generate | prompt=%r | steps=%d | cfg=%.1f | size=%dx%d",
             prompt[:80], num_inference_steps, guidance_scale,
@@ -248,13 +172,6 @@ class FluxImg2Img:
         guidance_scale: float,
         generator: Optional[torch.Generator],
     ):
-        """
-        Flux2KleinPipeline call with multiple reference images.
-
-        All images are VAE-encoded and their latent tokens are concatenated with
-        the noised output tokens.  The transformer cross-attends to every
-        reference simultaneously, blending structure and style from all inputs.
-        """
         ref = images[0]
         logger.info(
             "Klein multi-image generate | prompt=%r | n_refs=%d | steps=%d | cfg=%.1f | size=%dx%d",
@@ -280,12 +197,6 @@ class FluxImg2Img:
         guidance_scale: float,
         generator: Optional[torch.Generator],
     ):
-        """
-        FluxImg2ImgPipeline call (FLUX.1-dev / FLUX.1-schnell).
-
-        Schnell is a step-distilled model: guidance_scale must be 0 and
-        num_inference_steps capped at 4 for best results.
-        """
         if self._is_schnell:
             guidance_scale = 0.0
             num_inference_steps = min(num_inference_steps, 4)
