@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import './App.css'
+import AuthPage from './AuthPage'
 import PromptTemplates from './PromptTemplates'
 
 const SAMPLES = [
@@ -30,6 +31,20 @@ export default function App() {
   const [height,        setHeight]        = useState(512)
 
   const [page, setPage] = useState('single')
+
+  const [user,  setUser]  = useState(null)
+  const [token, setToken] = useState(null)
+
+  const handleAuth = useCallback((username, tok) => {
+    setUser(username)
+    setToken(tok)
+  }, [])
+
+  const handleLogout = useCallback(async () => {
+    if (token) await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {})
+    setUser(null)
+    setToken(null)
+  }, [token])
 
   const fileInputRef = useRef(null)
 
@@ -79,6 +94,7 @@ export default function App() {
     form.append('guidance_scale',      guidanceScale)
     form.append('width',               width)
     form.append('height',              height)
+    form.append('token',               token)
     if (seed !== '') form.append('seed', parseInt(seed, 10))
 
     try {
@@ -95,7 +111,7 @@ export default function App() {
     } finally {
       setIsLoading(false)
     }
-  }, [inputFile, prompt, strength, numSteps, guidanceScale, seed, width, height])
+  }, [inputFile, prompt, strength, numSteps, guidanceScale, seed, width, height, token])
 
   const handleDownload = useCallback(() => {
     if (!outputImage) return
@@ -106,6 +122,8 @@ export default function App() {
   }, [outputImage])
 
   const canGenerate = !!inputFile && prompt.trim().length > 0 && !isLoading
+
+  if (!user) return <AuthPage onAuth={handleAuth} />
 
   return (
     <div className="app">
@@ -118,13 +136,19 @@ export default function App() {
           <span className="brand-name">FLUX</span>
           <span className="brand-tag">img2img</span>
         </div>
-        <div className={`status status--${serverStatus}`}>
-          <span className="status__dot" />
-          <span className="status__label">
-            {serverStatus === 'online'   ? 'Pipeline Ready'  :
-             serverStatus === 'loading'  ? 'Loading Model…'  :
-             serverStatus === 'checking' ? 'Connecting…'     : 'Offline'}
-          </span>
+        <div className="header-right">
+          <div className={`status status--${serverStatus}`}>
+            <span className="status__dot" />
+            <span className="status__label">
+              {serverStatus === 'online'   ? 'Pipeline Ready'  :
+               serverStatus === 'loading'  ? 'Loading Model…'  :
+               serverStatus === 'checking' ? 'Connecting…'     : 'Offline'}
+            </span>
+          </div>
+          <div className="user-pill">
+            <span className="user-pill__name">{user}</span>
+            <button className="user-pill__logout" onClick={handleLogout}>Sign out</button>
+          </div>
         </div>
       </header>
 

@@ -5,6 +5,8 @@ __pycache__/
 
 #Frontend
 node_modules/
+wandb/
+*.db
 
 # C extensions
 *.so

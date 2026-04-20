@@ -24,7 +24,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;          /* dvh avoids iOS browser-chrome clip */
   overflow: hidden;
   background: var(--bg);
   font-family: var(--font);
@@ -922,4 +922,289 @@ input[type='range']::-moz-range-thumb {
   color: var(--card-color);
   opacity: 0;
   transition: opacity var(--transition);
+}
+
+/* ─── Header right cluster ──────────────────────────────────────── */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* ─── User pill ─────────────────────────────────────────────────── */
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 6px 4px 12px;
+}
+
+.user-pill__name {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.user-pill__logout {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.user-pill__logout:hover {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+/* ─── Auth page ─────────────────────────────────────────────────── */
+.auth-page {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: var(--bg);
+  font-family: var(--font);
+  color: var(--text);
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 36px 32px 32px;
+  box-shadow: 0 0 60px rgba(99, 102, 241, 0.07);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.auth-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text);
+  margin: 0 0 24px;
+  text-transform: uppercase;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field__label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.auth-field__input {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 9px 12px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  outline: none;
+}
+
+.auth-field__input:focus {
+  border-color: var(--border-hi);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.auth-field__input::placeholder {
+  color: var(--muted);
+  opacity: 0.4;
+}
+
+.auth-field__input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.auth-error {
+  font-size: 11px;
+  color: var(--error);
+  letter-spacing: 0.04em;
+  padding: 8px 10px;
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: var(--radius);
+}
+
+.auth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 10px 0;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius);
+  color: #07070f;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity var(--transition), box-shadow var(--transition);
+}
+
+.auth-btn:hover:not(:disabled) {
+  opacity: 0.88;
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
+.auth-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.auth-toggle {
+  margin: 20px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Responsive: tablet (≤ 900px) ─────────────────────────────── */
+@media (max-width: 900px) {
+  .header { padding: 12px 20px; }
+  .controls { padding: 12px 18px 14px; }
+  .adv-grid { grid-template-columns: repeat(2, 1fr); }
+  .pt-grid { padding: 14px 20px 18px; }
+  .pt-header { padding: 14px 20px 10px; }
+}
+
+/* ─── Responsive: mobile (≤ 640px) ─────────────────────────────── */
+@media (max-width: 640px) {
+  /* Header */
+  .header {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand-name { font-size: 15px; }
+
+  .header-right { gap: 8px; }
+
+  /* Hide status text on small screens — keep dot only */
+  .status {
+    padding: 5px 8px;
+  }
+  .status__label { display: none; }
+
+  /* User pill: compact + truncate long usernames */
+  .user-pill {
+    padding: 3px 5px 3px 8px;
+    gap: 6px;
+  }
+  .user-pill__name {
+    font-size: 10px;
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Nav */
+  .nav { padding: 0 10px; }
+  .nav-tab { padding: 10px 10px 9px; font-size: 9px; }
+
+  /* Workspace: stack panels, let workspace scroll */
+  .workspace {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  /* Give each panel a reasonable height so both are reachable */
+  .panel        { padding: 12px 14px; min-height: 260px; }
+  .panel--output { min-height: 240px; }
+
+  /* Samples: horizontal scroll instead of overflow-clip */
+  .samples {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .sample { flex-shrink: 0; }
+
+  /* Controls */
+  .controls { padding: 10px 14px 12px; }
+
+  /* Prompt row: stack textarea above button */
+  .prompt-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .prompt { font-size: 14px; } /* easier to tap on mobile */
+
+  .gen-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 0;
+  }
+
+  /* Advanced grid: 2 columns on mobile */
+  .adv-grid { grid-template-columns: repeat(2, 1fr); gap: 10px 16px; }
+
+  /* Prompt templates */
+  .pt-header { padding: 12px 14px 10px; }
+  .pt-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    padding: 12px 14px 16px;
+    gap: 8px;
+  }
+
+  /* Auth */
+  .auth-card {
+    margin: 0 16px;
+    padding: 28px 20px 24px;
+    max-width: none;
+  }
+}
+
+/* ─── Responsive: very small (≤ 380px) ─────────────────────────── */
+@media (max-width: 380px) {
+  .adv-grid { grid-template-columns: 1fr; }
+  .pt-grid  { grid-template-columns: 1fr; }
+  .header   { flex-wrap: wrap; }
 }
