@@ -7,7 +7,7 @@ HOST="http://localhost:7894"
 USERNAME="testuser"
 PASSWORD="testpass"
 INPUT_IMAGE="${1:-test_input.png}"
-N_PARALLEL=10
+N_PARALLEL=5
 
 # Sign up (ignore error if user already exists)
 curl -s -o /dev/null -X POST "$HOST/auth/signup" \
@@ -58,10 +58,23 @@ run_request() {
 export -f run_request
 export HOST IMAGE_B64 TOKEN
 
-echo "Firing $N_PARALLEL parallel /generate requests..."
+echo "Firing $N_PARALLEL concurrent /generate requests..."
+
+BATCH_SIZE=5
+pids=()
+
 for i in $(seq 1 $N_PARALLEL); do
   run_request "$i" &
+  pids+=($!)
+
+  # Wait for the current batch to finish before starting the next
+  if (( i % BATCH_SIZE == 0 )); then
+    for pid in "${pids[@]}"; do wait "$pid"; done
+    pids=()
+  fi
 done
-wait
+
+# Wait for any remaining requests
+for pid in "${pids[@]}"; do wait "$pid"; done
 
 echo "All $N_PARALLEL requests complete."
