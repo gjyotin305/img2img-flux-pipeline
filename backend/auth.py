@@ -3,7 +3,7 @@ import uuid
 import os
 from pathlib import Path
 
-DB_PATH = Path(os.getenv("DB_PATH", "./data/users.db"))
+DB_PATH = Path(os.getenv("DB_PATH", "/home/b22ai063/img2img-flux-pipeline/data/users.db"))
 
 
 def _conn() -> sqlite3.Connection:
