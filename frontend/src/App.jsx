@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import './App.css'
+import MultiPage from './MultiPage'
 
 const SAMPLES = [
-  { name: 'Baki',    file: '/samples/baki.png' },
+  { name: 'Old',    file: '/samples/old.jpg' },
   { name: 'Dog',     file: '/samples/dog.png' },
-  { name: 'Sasuke',  file: '/samples/sasuke.jpg' },
-  { name: 'Pokemon', file: '/samples/pokemon.png' },
+  { name: 'Naruto',  file: '/samples/naruto.jpg' },
+  { name: 'Sunset', file: '/samples/scenic.jpg' },
 ]
 
 export default function App() {
@@ -25,6 +26,8 @@ export default function App() {
   const [seed,          setSeed]          = useState('')
   const [width,         setWidth]         = useState(512)
   const [height,        setHeight]        = useState(512)
+
+  const [page, setPage] = useState('single')
 
   const fileInputRef = useRef(null)
 
@@ -123,8 +126,26 @@ export default function App() {
         </div>
       </header>
 
+      {/* ── Nav tabs ── */}
+      <nav className="nav">
+        <button
+          className={`nav-tab ${page === 'single' ? 'nav-tab--active' : ''}`}
+          onClick={() => setPage('single')}
+        >
+          Img2Img
+        </button>
+        <button
+          className={`nav-tab ${page === 'multi' ? 'nav-tab--active' : ''}`}
+          onClick={() => setPage('multi')}
+        >
+          Multi-Reference
+        </button>
+      </nav>
+
+      {page === 'multi' && <MultiPage />}
+
       {/* ── Main panels ── */}
-      <main className="workspace">
+      {page === 'single' && <><main className="workspace">
 
         {/* Input panel */}
         <section className="panel">
@@ -301,6 +322,7 @@ export default function App() {
           </div>
         )}
       </div>
+      </>}
     </div>
   )
 }

@@ -19,7 +19,7 @@ Supports two backends selected automatically from the model_id:
 """
 
 import logging
-from typing import Optional
+from typing import Optional, List
 
 import torch
 from diffusers import Flux2KleinPipeline, FluxImg2ImgPipeline
@@ -157,6 +157,56 @@ class FluxImg2Img:
             result = self._run_standard(prompt, image, strength, num_inference_steps, guidance_scale, generator)
 
         return result.images[0]
+    
+    def generate_multi_image(
+        self,
+        prompt: str,
+        images: List[Image.Image],
+        num_inference_steps: int = 20,
+        guidance_scale: float = 3.5,
+        seed: Optional[int] = None,
+        target_width: Optional[int] = None,
+        target_height: Optional[int] = None,
+    ) -> Image.Image:
+        """
+        Generate from multiple reference images.  Klein-only: Flux2KleinPipeline
+        accepts a list of VAE-encoded reference tokens, so all images in the list
+        attend jointly to the output at every denoising step.
+
+        Not supported for FluxImg2ImgPipeline (dev / schnell) — those pipelines
+        only accept a single conditioning image.
+        """
+        if not self._is_klein:
+            raise NotImplementedError(
+                "generate_multi_image is only supported for Klein models "
+                "(Flux2KleinPipeline).  Use generate() for FLUX.1-dev / schnell."
+            )
+
+        if not images:
+            raise ValueError("images list must not be empty.")
+
+        processed = [self._preprocess(img, target_width, target_height) for img in images]
+
+        # Use first image dimensions for output size and VRAM check.
+        ref = processed[0]
+        pixels = ref.width * ref.height
+        if pixels > _MAX_SAFE_PIXELS_11GB:
+            logger.warning(
+                "Image resolution %dx%d (%d px) exceeds the recommended limit "
+                "for 11 GB VRAM (%d px ≈ 768×768). This may OOM. "
+                "Pass target_width=512, target_height=512 to be safe.",
+                ref.width, ref.height, pixels, _MAX_SAFE_PIXELS_11GB,
+            )
+
+        generator_device = "cpu" if self._offloaded else self.device
+        generator = (
+            torch.Generator(device=generator_device).manual_seed(seed)
+            if seed is not None
+            else None
+        )
+
+        result = self._run_klein_multi(prompt, processed, num_inference_steps, guidance_scale, generator)
+        return result.images[0]
 
     def _run_klein(
         self,
@@ -185,6 +235,37 @@ class FluxImg2Img:
             image=[image],          # list of PIL reference images
             height=image.height,
             width=image.width,
+            num_inference_steps=num_inference_steps,
+            guidance_scale=guidance_scale,
+            generator=generator,
+        )
+
+    def _run_klein_multi(
+        self,
+        prompt: str,
+        images: List[Image.Image],
+        num_inference_steps: int,
+        guidance_scale: float,
+        generator: Optional[torch.Generator],
+    ):
+        """
+        Flux2KleinPipeline call with multiple reference images.
+
+        All images are VAE-encoded and their latent tokens are concatenated with
+        the noised output tokens.  The transformer cross-attends to every
+        reference simultaneously, blending structure and style from all inputs.
+        """
+        ref = images[0]
+        logger.info(
+            "Klein multi-image generate | prompt=%r | n_refs=%d | steps=%d | cfg=%.1f | size=%dx%d",
+            prompt[:80], len(images), num_inference_steps, guidance_scale,
+            ref.width, ref.height,
+        )
+        return self.pipe(
+            prompt=prompt,
+            image=images,
+            height=ref.height,
+            width=ref.width,
             num_inference_steps=num_inference_steps,
             guidance_scale=guidance_scale,
             generator=generator,

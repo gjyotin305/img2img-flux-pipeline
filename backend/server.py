@@ -2,7 +2,7 @@ import io
 import logging
 import os
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import List, Optional
 
 import torch
 import uvicorn
@@ -142,6 +142,101 @@ async def generate_upload(
         )
     except Exception as exc:
         logger.exception("Generation failed.")
+        raise HTTPException(500, f"Generation error: {exc}") from exc
+
+    buf = io.BytesIO()
+    output.save(buf, format="PNG")
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="image/png")
+
+
+class GenerateMultiRequest(BaseModel):
+    prompt: str = Field(..., description="Text prompt that conditions the output.")
+    images_b64: List[str] = Field(
+        ..., min_length=1, description="Reference images as base64 strings (data-URI or raw)."
+    )
+    num_inference_steps: int = Field(20, ge=1, le=100)
+    guidance_scale: float = Field(4.0, ge=0.0, le=20.0)
+    seed: Optional[int] = Field(None, description="RNG seed for reproducibility.")
+    width: int = Field(..., ge=128, le=1024, description="Output width in pixels.")
+    height: int = Field(..., ge=128, le=1024, description="Output height in pixels.")
+
+
+@app.post("/generate/multi", response_class=StreamingResponse)
+async def generate_multi_json(body: GenerateMultiRequest):
+    """Generate from multiple reference images via JSON body (base64-encoded). Klein models only. Returns raw PNG."""
+    if _pipeline is None:
+        raise HTTPException(503, "Pipeline not ready.")
+
+    try:
+        src_images = [base64_to_pil(b64) for b64 in body.images_b64]
+    except Exception as exc:
+        raise HTTPException(400, f"Could not decode one or more images_b64 entries: {exc}") from exc
+
+    w = snap_to_multiple(body.width)
+    h = snap_to_multiple(body.height)
+
+    try:
+        output = _pipeline.generate_multi_image(
+            prompt=body.prompt,
+            images=src_images,
+            num_inference_steps=body.num_inference_steps,
+            guidance_scale=body.guidance_scale,
+            seed=body.seed,
+            target_width=w,
+            target_height=h,
+        )
+    except NotImplementedError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Multi-image generation failed.")
+        raise HTTPException(500, f"Generation error: {exc}") from exc
+
+    buf = io.BytesIO()
+    output.save(buf, format="PNG")
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="image/png")
+
+
+@app.post("/generate/multi/upload", response_class=StreamingResponse)
+async def generate_multi_upload(
+    files: List[UploadFile] = File(..., description="Reference image files (one or more)."),
+    prompt: str = Form(..., description="Text prompt."),
+    num_inference_steps: int = Form(20),
+    guidance_scale: float = Form(4.0),
+    seed: Optional[int] = Form(None),
+    width: int = Form(..., description="Output width in pixels."),
+    height: int = Form(..., description="Output height in pixels."),
+):
+    """Generate from multiple uploaded reference images. Klein models only. Returns raw PNG."""
+    if _pipeline is None:
+        raise HTTPException(503, "Pipeline not ready.")
+
+    if not files:
+        raise HTTPException(400, "At least one file must be provided.")
+
+    try:
+        src_images = [bytes_to_pil(await f.read()) for f in files]
+    except Exception as exc:
+        raise HTTPException(400, f"Could not read one or more uploaded images: {exc}") from exc
+
+    w = snap_to_multiple(width)
+    h = snap_to_multiple(height)
+
+    try:
+        output = _pipeline.generate_multi_image(
+            prompt=prompt,
+            images=src_images,
+            num_inference_steps=num_inference_steps,
+            guidance_scale=guidance_scale,
+            seed=seed,
+            target_width=w,
+            target_height=h,
+        )
+    except NotImplementedError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Multi-image upload generation failed.")
         raise HTTPException(500, f"Generation error: {exc}") from exc
 
     buf = io.BytesIO()
