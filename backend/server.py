@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI):
         wandb_key = os.getenv("WANDB_API_KEY")
         if wandb_key:
             wandb.login(key=wandb_key)
-        _wandb_run = wandb.init(project="DEMO_MLOPS_LOGGING", resume="must", name='ml_dlops_logs')
+        _wandb_run = wandb.init(project="DEMO_MLOPS_LOGGING", resume="allow")
         logger.info("W&B run initialised: %s", _wandb_run.url)
     except Exception as exc:
         logger.warning("W&B init failed (logging disabled): %s", exc)
@@ -109,7 +109,9 @@ async def logout(body: LogoutRequest):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "pipeline_loaded": _pipeline is not None}
+    if _pipeline is None:
+        raise HTTPException(503, "Pipeline not loaded.")
+    return {"status": "ok", "pipeline_loaded": True}
 
 
 # ── W&B helper ───────────────────────────────────────────────────────────────
@@ -123,13 +125,14 @@ def _log_wandb(
     seed: Optional[int],
     width: int,
     height: int,
+    input_image: Image.Image,
     output_image: Image.Image,
 ) -> None:
     if _wandb_run is None:
         return
     try:
-        table = wandb.Table(columns=["username", "prompt", "strength", "num_inference_steps", "guidance_scale", "seed", "width", "height", "output"])
-        table.add_data(username, prompt, strength, num_inference_steps, guidance_scale, seed, width, height, wandb.Image(output_image))
+        table = wandb.Table(columns=["username", "prompt", "strength", "num_inference_steps", "guidance_scale", "seed", "width", "height", "input", "output"])
+        table.add_data(username, prompt, strength, num_inference_steps, guidance_scale, seed, width, height, wandb.Image(input_image), wandb.Image(output_image))
         _wandb_run.log({"generations": table})
     except Exception as exc:
         logger.warning("W&B log failed: %s", exc)
@@ -183,7 +186,7 @@ async def generate_json(body: GenerateRequest):
         raise HTTPException(500, f"Generation error: {exc}") from exc
 
     _log_wandb(username, body.prompt, body.strength, body.num_inference_steps,
-               body.guidance_scale, body.seed, w, h, output)
+               body.guidance_scale, body.seed, w, h, src_image, output)
 
     buf = io.BytesIO()
     output.save(buf, format="PNG")
@@ -236,7 +239,7 @@ async def generate_upload(
         raise HTTPException(500, f"Generation error: {exc}") from exc
 
     _log_wandb(username, prompt, strength, num_inference_steps,
-               guidance_scale, seed, w, h, output)
+               guidance_scale, seed, w, h, src_image, output)
 
     buf = io.BytesIO()
     output.save(buf, format="PNG")

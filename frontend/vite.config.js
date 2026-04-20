@@ -6,9 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/generate': 'http://localhost:7899',
-      '/health':   'http://localhost:7899',
-      '/auth':     'http://localhost:7899',
+      '/generate': 'http://localhost:7894',
+      '/health':   'http://localhost:7894',
+      '/auth':     'http://localhost:7894',
     },
   },
 })
