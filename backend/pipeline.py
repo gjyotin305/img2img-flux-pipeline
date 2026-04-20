@@ -99,13 +99,9 @@ class FluxImg2Img:
         self.pipe = PipelineClass.from_pretrained(model_id, torch_dtype=torch_dtype)
 
         if sequential_offload:
-            # Slowest; offloads sub-layers one at a time — minimal VRAM.
-            # Required on 11 GB for Klein-4B (weights alone: ~11 GB in fp16).
             self.pipe.enable_sequential_cpu_offload()
             logger.info("Sequential CPU offload enabled.")
         elif cpu_offload:
-            # Moderate; offloads whole components (text_encoder, transformer, vae).
-            # May still OOM on 11 GB for Klein-4B — prefer sequential_offload.
             self.pipe.enable_model_cpu_offload()
             logger.info("Model CPU offload enabled.")
         else:
@@ -115,22 +111,14 @@ class FluxImg2Img:
             self.pipe.vae.enable_tiling()
             logger.info("VAE tiling enabled.")
 
-        # Memory-efficient attention: xformers works on Pascal (sm_61) unlike
-        # Flash Attention which requires Ampere (sm_80+).
         try:
             self.pipe.enable_xformers_memory_efficient_attention()
             logger.info("xformers memory-efficient attention enabled.")
         except ModuleNotFoundError:
-            # xformers not installed — fall back to PyTorch attention slicing.
-            # This reduces peak VRAM at the cost of a small speed penalty.
             self.pipe.enable_attention_slicing(slice_size="auto")
             logger.info("xformers not found; attention slicing enabled as fallback.")
 
         logger.info("Pipeline ready.")
-
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
 
     def generate(
         self,
@@ -143,38 +131,6 @@ class FluxImg2Img:
         target_width: Optional[int] = None,
         target_height: Optional[int] = None,
     ) -> Image.Image:
-        """
-        Run text-conditioned image generation.
-
-        Parameters
-        ----------
-        prompt:
-            Text description that steers the output.
-        image:
-            Source PIL image.  Resized if target_width / target_height given.
-        strength:
-            **Klein models only — ignored for Klein.**
-            For standard Flux (dev / schnell): 0.0 → keep input unchanged,
-            1.0 → full text-to-image from noise. Typical range: 0.5–0.85.
-        num_inference_steps:
-            Total denoising steps.
-            Klein default: 20.  Dev default: 28.  Schnell: ≤4.
-        guidance_scale:
-            Classifier-free guidance weight.
-            Klein / Dev typical: 3.5–6.0.
-            Schnell: forced to 0.0 (distilled model ignores guidance).
-        seed:
-            Optional RNG seed for reproducibility.
-        target_width / target_height:
-            Resize the input before passing to the pipeline.  FLUX works
-            best with multiples of 16; 512, 768, 1024 are common.
-            For Klein, the output resolution matches the (resized) input.
-
-        Returns
-        -------
-        PIL.Image
-            Generated output image.
-        """
         image = self._preprocess(image, target_width, target_height)
 
         pixels = image.width * image.height
@@ -201,10 +157,6 @@ class FluxImg2Img:
             result = self._run_standard(prompt, image, strength, num_inference_steps, guidance_scale, generator)
 
         return result.images[0]
-
-    # ------------------------------------------------------------------
-    # Internal dispatch
-    # ------------------------------------------------------------------
 
     def _run_klein(
         self,
@@ -294,73 +246,46 @@ class FluxImg2Img:
         return image
 
 
-if __name__ == "__main__":
-    import pathlib
+# if __name__ == "__main__":
+#     import pathlib
 
-    # ------------------------------------------------------------------ #
-    # Sample inference — run from the backend/ directory:                 #
-    #   python pipeline.py                                                #
-    # ------------------------------------------------------------------ #
+#     # ------------------------------------------------------------------ #
+#     # Sample inference — run from the backend/ directory:                 #
+#     #   python pipeline.py                                                #
+#     # ------------------------------------------------------------------ #
 
-    INPUT_IMAGE  = pathlib.Path(__file__).parent / "hinata.png"
-    OUTPUT_IMAGE = pathlib.Path(__file__).parent / "hinata_output.png"
+#     INPUT_IMAGE  = pathlib.Path(__file__).parent / "hinata.png"
+#     OUTPUT_IMAGE = pathlib.Path(__file__).parent / "hinata_output.png"
 
-    # PROMPT = """ 
-    # Keep the original subject, pose, framing, and composition exactly as in the input image.
-    # Transform the visual style into a high-quality anime illustration with clean line art, expressive anime eyes, simplified yet refined facial features, and soft cel shading.
-    # Apply a warm color palette with dominant golden, amber, and soft orange tones. Introduce gentle cinematic lighting with warm highlights and subtle glow, creating a cozy and emotional atmosphere.
-    # Ensure smooth gradients, polished rendering, and stylized anime textures while maintaining realistic proportions and identity consistency.
-    # Match lighting, shadows, and color harmony to the new anime style for a cohesive final image.
-    # """
-    # PROMPT = """
-    # Keep the original subject, pose, and composition exactly as in the input image.
-    # Transform the scene into a futuristic cyberpunk anime setting, where the subject exists in a dense neon-lit cityscape filled with holographic signs, digital billboards, and glowing infrastructure.
-    # Surfaces reflect vibrant neon colors, with wet streets, glass panels, and metallic elements adding depth and texture. The character is rendered in a sharp anime style with clean line art, expressive eyes, and refined cel shading, enhanced with subtle futuristic detailing.
-    # Lighting is dominated by intense neon sources—electric blue, magenta, and violet—casting dramatic rim light and reflections across the subject and environment. Soft volumetric fog diffuses the light, creating depth and atmosphere.
-    # The overall mood is cinematic, high-tech, and slightly dystopian, with a sense of immersion and visual intensity, while maintaining identity consistency and anatomical accuracy.
-    # """
-    # PROMPT = """
-    # Keep the original object, shape, and composition exactly as in the input image.
-    # Transform the object into a highly realistic, photorealistic version with accurate materials, natural surface textures, and physically plausible details. Surfaces should show subtle imperfections such as micro-scratches, roughness, and real-world wear.
-    # Render the object with true-to-life materials such as metal, glass, plastic, or fabric depending on its form, with realistic reflections, refractions, and light interaction.
-    # Illuminate the scene with natural, soft diffused lighting, as if photographed in a real environment, with gentle shadows and accurate color tones. Light should interact naturally with the object, creating depth, highlights, and realistic contrast.
-    # The final result should resemble a high-resolution professional product photograph, with clean composition, realistic depth of field, and authentic visual fidelity.
-    # """
-    PROMPT = """
-    The woman in the image, preserve exact identity and facial structure, transform into a stunning ultra high-resolution hyper-realistic portrait photograph.
-    Create a beautiful, natural, lifelike appearance with flawless yet realistic skin texture, fine pores, subtle imperfections, detailed eyes with natural reflections, and individual hair strands.
-    Apply cinematic soft lighting, gentle highlights, and realistic shadows for depth and dimension.
-    Use professional full-frame DSLR look, shallow depth of field, crisp focus, and high dynamic range.
-    Keep identical pose, eye color, framing, camera angle, hairstyle, hair color, skin tone, and expression.
-    Background softly blurred with natural bokeh, consistent with original scene.
-    No stylization, no painting effects — strictly photorealistic enhancement only.
-    """
+#     PROMPT = """
+#     Take the woman in the image, keep identical pose, eye color, framing, camera angle, hairstyle, hair color, skin tone, and expression,
+#     transform into a stunning ultra high-resolution hyper-realistic portrait photograph.
+#     Create a beautiful, natural, lifelike appearance with smooth skin texture, detailed eyes with natural reflections, and individual hair strands.
+#     Use professional full-frame DSLR look, shallow depth of field, crisp focus, and high dynamic range.
+#     """
+#     # Klein does not use strength; dev/schnell does.
+#     NUM_INFERENCE_STEPS = 50
+#     GUIDANCE_SCALE      = 3.5
+#     SEED                = 42
 
-    # Klein does not use strength; dev/schnell does.
-    NUM_INFERENCE_STEPS = 50
-    GUIDANCE_SCALE      = 1.0
-    SEED                = 42
+#     logging.basicConfig(level=logging.INFO)
 
-    logging.basicConfig(level=logging.INFO)
+#     src = Image.open(INPUT_IMAGE)
+#     print(f"Loaded source image: {src.size[0]}×{src.size[1]}  ({INPUT_IMAGE.name})")
 
-    src = Image.open(INPUT_IMAGE)
-    print(f"Loaded source image: {src.size[0]}×{src.size[1]}  ({INPUT_IMAGE.name})")
+#     pipe = FluxImg2Img(
+#         model_id="black-forest-labs/FLUX.2-klein-base-4B",
+#     )
 
-    pipe = FluxImg2Img(
-        model_id="black-forest-labs/FLUX.2-klein-base-4B",
-        cpu_offload=True,
-        enable_vae_tiling=True,
-    )
+#     output = pipe.generate(
+#         prompt=PROMPT,
+#         image=src,
+#         num_inference_steps=NUM_INFERENCE_STEPS,
+#         guidance_scale=GUIDANCE_SCALE,
+#         seed=SEED,
+#         target_width=1024,
+#         target_height=1024,
+#     )
 
-    output = pipe.generate(
-        prompt=PROMPT,
-        image=src,
-        num_inference_steps=NUM_INFERENCE_STEPS,
-        guidance_scale=GUIDANCE_SCALE,
-        seed=SEED,
-        target_width=512,
-        target_height=512,
-    )
-
-    output.save(OUTPUT_IMAGE)
-    print(f"Saved output image → {OUTPUT_IMAGE}")
+#     output.save(OUTPUT_IMAGE)
+#     print(f"Saved output image → {OUTPUT_IMAGE}")

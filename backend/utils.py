@@ -9,10 +9,6 @@ from typing import Tuple
 from PIL import Image
 
 
-# ---------------------------------------------------------------------------
-# Image I/O
-# ---------------------------------------------------------------------------
-
 def pil_to_base64(image: Image.Image, fmt: str = "PNG") -> str:
     """Encode a PIL image to a base64 string (data-URI ready)."""
     buffer = io.BytesIO()
