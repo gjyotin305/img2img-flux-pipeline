@@ -143,7 +143,6 @@ def _log_wandb(
 class GenerateRequest(BaseModel):
     prompt: str = Field(..., description="Text prompt that conditions the output.")
     image_b64: str = Field(..., description="Source image as a base64 string (data-URI or raw).")
-    strength: float = Field(0.75, ge=0.0, le=1.0)
     num_inference_steps: int = Field(20, ge=1, le=100)
     guidance_scale: float = Field(4.0, ge=0.0, le=20.0)
     seed: Optional[int] = Field(None)
