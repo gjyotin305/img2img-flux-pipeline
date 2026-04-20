@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 _pipeline: Optional[FluxImg2Img] = None
 _wandb_run = None
+_active_requests: int = 0
 
 
 @asynccontextmanager
@@ -110,8 +111,10 @@ async def logout(body: LogoutRequest):
 @app.get("/health")
 async def health():
     if _pipeline is None:
-        raise HTTPException(503, "Pipeline not loaded.")
-    return {"status": "ok", "pipeline_loaded": True}
+        raise HTTPException(503, detail={"status": "unavailable", "reason": "pipeline_not_loaded"})
+    if _active_requests > 0:
+        raise HTTPException(503, detail={"status": "busy", "active_requests": _active_requests})
+    return {"status": "ready", "active_requests": 0}
 
 
 # ── W&B helper ───────────────────────────────────────────────────────────────
@@ -154,8 +157,11 @@ class GenerateRequest(BaseModel):
 @app.post("/generate", response_class=StreamingResponse)
 async def generate_json(body: GenerateRequest):
     """Generate via JSON body with a base64-encoded source image. Returns raw PNG."""
+    global _active_requests
     if _pipeline is None:
-        raise HTTPException(503, "Pipeline not ready.")
+        raise HTTPException(503, detail={"status": "unavailable", "reason": "pipeline_not_loaded"})
+    if _active_requests > 0:
+        raise HTTPException(503, detail={"status": "busy", "active_requests": _active_requests})
 
     username = auth.get_user(body.token)
     if username is None:
@@ -169,6 +175,7 @@ async def generate_json(body: GenerateRequest):
     w = snap_to_multiple(body.width)
     h = snap_to_multiple(body.height)
 
+    _active_requests += 1
     try:
         output = _pipeline.generate(
             prompt=body.prompt,
@@ -183,6 +190,8 @@ async def generate_json(body: GenerateRequest):
     except Exception as exc:
         logger.exception("Generation failed.")
         raise HTTPException(500, f"Generation error: {exc}") from exc
+    finally:
+        _active_requests -= 1
 
     _log_wandb(username, body.prompt, body.strength, body.num_inference_steps,
                body.guidance_scale, body.seed, w, h, src_image, output)
@@ -206,8 +215,11 @@ async def generate_upload(
     token: str = Form(..., description="Session token from /auth/login."),
 ):
     """Generate via multipart form upload. Returns raw PNG."""
+    global _active_requests
     if _pipeline is None:
-        raise HTTPException(503, "Pipeline not ready.")
+        raise HTTPException(503, detail={"status": "unavailable", "reason": "pipeline_not_loaded"})
+    if _active_requests > 0:
+        raise HTTPException(503, detail={"status": "busy", "active_requests": _active_requests})
 
     username = auth.get_user(token)
     if username is None:
@@ -222,6 +234,7 @@ async def generate_upload(
     w = snap_to_multiple(width)
     h = snap_to_multiple(height)
 
+    _active_requests += 1
     try:
         output = _pipeline.generate(
             prompt=prompt,
@@ -236,6 +249,8 @@ async def generate_upload(
     except Exception as exc:
         logger.exception("Generation failed.")
         raise HTTPException(500, f"Generation error: {exc}") from exc
+    finally:
+        _active_requests -= 1
 
     _log_wandb(username, prompt, strength, num_inference_steps,
                guidance_scale, seed, w, h, src_image, output)
@@ -259,8 +274,11 @@ class GenerateMultiRequest(BaseModel):
 @app.post("/generate/multi", response_class=StreamingResponse)
 async def generate_multi_json(body: GenerateMultiRequest):
     """Generate from multiple reference images via JSON body. Klein models only. Returns raw PNG."""
+    global _active_requests
     if _pipeline is None:
-        raise HTTPException(503, "Pipeline not ready.")
+        raise HTTPException(503, detail={"status": "unavailable", "reason": "pipeline_not_loaded"})
+    if _active_requests > 0:
+        raise HTTPException(503, detail={"status": "busy", "active_requests": _active_requests})
 
     try:
         src_images = [base64_to_pil(b64) for b64 in body.images_b64]
@@ -270,6 +288,7 @@ async def generate_multi_json(body: GenerateMultiRequest):
     w = snap_to_multiple(body.width)
     h = snap_to_multiple(body.height)
 
+    _active_requests += 1
     try:
         output = _pipeline.generate_multi_image(
             prompt=body.prompt,
@@ -285,6 +304,8 @@ async def generate_multi_json(body: GenerateMultiRequest):
     except Exception as exc:
         logger.exception("Multi-image generation failed.")
         raise HTTPException(500, f"Generation error: {exc}") from exc
+    finally:
+        _active_requests -= 1
 
     buf = io.BytesIO()
     output.save(buf, format="PNG")
@@ -303,8 +324,11 @@ async def generate_multi_upload(
     height: int = Form(...),
 ):
     """Generate from multiple uploaded reference images. Klein models only. Returns raw PNG."""
+    global _active_requests
     if _pipeline is None:
-        raise HTTPException(503, "Pipeline not ready.")
+        raise HTTPException(503, detail={"status": "unavailable", "reason": "pipeline_not_loaded"})
+    if _active_requests > 0:
+        raise HTTPException(503, detail={"status": "busy", "active_requests": _active_requests})
 
     if not files:
         raise HTTPException(400, "At least one file must be provided.")
@@ -317,6 +341,7 @@ async def generate_multi_upload(
     w = snap_to_multiple(width)
     h = snap_to_multiple(height)
 
+    _active_requests += 1
     try:
         output = _pipeline.generate_multi_image(
             prompt=prompt,
@@ -332,6 +357,8 @@ async def generate_multi_upload(
     except Exception as exc:
         logger.exception("Multi-image upload generation failed.")
         raise HTTPException(500, f"Generation error: {exc}") from exc
+    finally:
+        _active_requests -= 1
 
     buf = io.BytesIO()
     output.save(buf, format="PNG")

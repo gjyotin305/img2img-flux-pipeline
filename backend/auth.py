@@ -1,9 +1,13 @@
 import sqlite3
-import uuid
 import os
+import datetime
+import jwt
 from pathlib import Path
 
-DB_PATH = Path(os.getenv("DB_PATH", "/home/b22ai063/img2img-flux-pipeline/data/users.db"))
+DB_PATH = Path(os.getenv("DB_PATH", "./data/users.db"))
+_JWT_SECRET = os.getenv("JWT_SECRET", "change-me-in-production")
+_JWT_ALGORITHM = "HS256"
+_JWT_EXPIRY_HOURS = 24
 
 
 def _conn() -> sqlite3.Connection:
@@ -14,12 +18,6 @@ def _conn() -> sqlite3.Connection:
             id       INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT    UNIQUE NOT NULL,
             password TEXT    NOT NULL
-        )
-    """)
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            token    TEXT PRIMARY KEY,
-            username TEXT NOT NULL
         )
     """)
     conn.commit()
@@ -42,21 +40,23 @@ def login(username: str, password: str) -> str:
         row = conn.execute(
             "SELECT password FROM users WHERE username = ?", (username,)
         ).fetchone()
-        if not row or row[0] != password:
-            raise ValueError("Invalid username or password.")
-        token = str(uuid.uuid4())
-        conn.execute("INSERT INTO sessions (token, username) VALUES (?, ?)", (token, username))
-    return token
+    if not row or row[0] != password:
+        raise ValueError("Invalid username or password.")
+    payload = {
+        "sub": username,
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=_JWT_EXPIRY_HOURS),
+    }
+    return jwt.encode(payload, _JWT_SECRET, algorithm=_JWT_ALGORITHM)
 
 
-def logout(token: str) -> None:
-    with _conn() as conn:
-        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+def logout(_token: str) -> None:
+    # JWT is stateless; logout is handled client-side by discarding the token.
+    pass
 
 
 def get_user(token: str) -> str | None:
-    with _conn() as conn:
-        row = conn.execute(
-            "SELECT username FROM sessions WHERE token = ?", (token,)
-        ).fetchone()
-    return row[0] if row else None
+    try:
+        payload = jwt.decode(token, _JWT_SECRET, algorithms=[_JWT_ALGORITHM])
+        return payload.get("sub")
+    except jwt.PyJWTError:
+        return None
