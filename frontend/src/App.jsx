@@ -32,19 +32,24 @@ export default function App() {
 
   const [page, setPage] = useState('single')
 
-  const [user,  setUser]  = useState(null)
-  const [token, setToken] = useState(null)
+  const [user,  setUser]  = useState(() => localStorage.getItem('flux_user') || null)
+  const [token, setToken] = useState(() => localStorage.getItem('flux_token') || null)
 
   const handleAuth = useCallback((username, tok) => {
+    localStorage.setItem('flux_user', username)
+    localStorage.setItem('flux_token', tok)
     setUser(username)
     setToken(tok)
   }, [])
 
   const handleLogout = useCallback(async () => {
-    if (token) await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {})
+    const tok = localStorage.getItem('flux_token')
+    if (tok) await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok }) }).catch(() => {})
+    localStorage.removeItem('flux_user')
+    localStorage.removeItem('flux_token')
     setUser(null)
     setToken(null)
-  }, [token])
+  }, [])
 
   const fileInputRef = useRef(null)
 
@@ -102,6 +107,7 @@ export default function App() {
       if (!res.ok) {
         let msg = `Server error ${res.status}`
         try { msg = (await res.json()).detail } catch {}
+        if (res.status === 401) { handleLogout(); return }
         throw new Error(msg)
       }
       const blob = await res.blob()
@@ -111,7 +117,7 @@ export default function App() {
     } finally {
       setIsLoading(false)
     }
-  }, [inputFile, prompt, strength, numSteps, guidanceScale, seed, width, height, token])
+  }, [inputFile, prompt, strength, numSteps, guidanceScale, seed, width, height, token, handleLogout])
 
   const handleDownload = useCallback(() => {
     if (!outputImage) return

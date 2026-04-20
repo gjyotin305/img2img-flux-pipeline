@@ -90,16 +90,6 @@ const TEMPLATES = [
       'Convert Style to vaporwave aesthetic, pastel purple and pink duotone gradient, chrome reflective surfaces, retro 80s synth color grading, CRT scanline overlay, subtle glitch color shifting, soft magenta and cyan split toning, warm analog signal degradation',
   },
   {
-    style: 'Ghibli',
-    tab: 'single',
-    color: '#4ade80',
-    glow: 'rgba(74,222,128,0.22)',
-    icon: '⊕',
-    description: 'Studio Ghibli animation',
-    prompt:
-      'Convert Style to Studio Ghibli hand-drawn animation aesthetic, soft painterly watercolor backgrounds, warm golden natural light, cel-shaded rendering with clean outlines, rich saturated greens and blues, whimsical gentle color palette, visible brushwork in backgrounds',
-  },
-  {
     style: 'Film Grain',
     tab: 'single',
     color: '#d1c4a0',
