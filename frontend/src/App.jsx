@@ -32,24 +32,19 @@ export default function App() {
 
   const [page, setPage] = useState('single')
 
-  const [user,  setUser]  = useState(() => localStorage.getItem('flux_user') || null)
-  const [token, setToken] = useState(() => localStorage.getItem('flux_token') || null)
+  const [user,  setUser]  = useState(null)
+  const [token, setToken] = useState(null)
 
   const handleAuth = useCallback((username, tok) => {
-    localStorage.setItem('flux_user', username)
-    localStorage.setItem('flux_token', tok)
     setUser(username)
     setToken(tok)
   }, [])
 
   const handleLogout = useCallback(async () => {
-    const tok = localStorage.getItem('flux_token')
-    if (tok) await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: tok }) }).catch(() => {})
-    localStorage.removeItem('flux_user')
-    localStorage.removeItem('flux_token')
+    if (token) await fetch('/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => {})
     setUser(null)
     setToken(null)
-  }, [])
+  }, [token])
 
   const fileInputRef = useRef(null)
 
