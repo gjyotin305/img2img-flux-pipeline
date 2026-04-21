@@ -3,6 +3,10 @@
 A fully observable, high-availability image-to-image generation pipeline powered by [FLUX](https://github.com/black-forest-labs/flux). Built for production MLOps workflows with W&B logging, session-based auth, multi-worker load balancing, and a React frontend.
 
 ---
+## Demo Video
+
+[Watch Demo Video](https://drive.google.com/file/d/1IuYdDtNkydg-gTgKwdbmapFceNPhx2LF/view?usp=sharing)
+
 
 ## Architecture
 
